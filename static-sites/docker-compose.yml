@@ -1,0 +1,11 @@
+services:
+  static-sites:
+    image: nginx:alpine
+    container_name: static-sites
+    restart: unless-stopped
+    ports:
+      # 左边改成你想对外暴露的端口；右边 80 不要改
+      - "8088:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
