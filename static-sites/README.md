@@ -6,12 +6,7 @@ Sun-Panel 添加卡片时只能填 `http://` 或 `https://` 地址。本机用�
 
 ## 最快用法（官方 Nginx）
 
-这就是最成熟、最简单的方案：**官方 `nginx:alpine` 镜像**。把静态文件放进 `/opt/static-sites/html`，再用 Compose 启动：
-
-```bash
-mkdir -p /opt/static-sites/html/waveform
-# 把你的波形页（index.html 和 css/js）拷进上面这个目录
-```
+这就是最成熟、最简单的方案：**官方 `nginx:alpine` 镜像**。网页目录和 Compose 文件放在同一层：
 
 ```yaml
 services:
@@ -97,9 +92,9 @@ html/waveform.html    →  http://IP:8088/waveform.html
 
 | 项目 | 填写示例 |
 | --- | --- |
-| 标题 | 波形绘制 |
+| 标题 | 波形分析 |
 | 地址 | `http://你的VPS:8088/waveform/` |
-| 图标 | 随意 |
+| 图标 | 上传 `waveform/icon.png`，或填 `http://你的VPS:8088/waveform/icon.png` |
 
 如果 Sun-Panel 和这个静态站在同一台机器：
 
@@ -108,6 +103,29 @@ html/waveform.html    →  http://IP:8088/waveform.html
 - Sun-Panel 有「内外网模式」时，可以把内外网地址都填上
 
 路径末尾建议带 `/`，例如 `/waveform/`，这样相对路径的 css/js 不会找错。
+
+## 浏览器标签页小图标（favicon）
+
+浏览器标签上的图标，和 Sun-Panel 卡片图标是两回事，要分别设置。
+
+每个页面在 `<head>` 里加上这三行（路径按该页面自己的目录）：
+
+```html
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+```
+
+对应文件：
+
+| 页面 | 目录 | 标签图标 | Sun-Panel 用大图 |
+| --- | --- | --- | --- |
+| 静态小工具 | 网站根目录 | `favicon.svg` / `favicon-32.png` | `icon.png` |
+| 波形分析 | `waveform/` | 同上，放在 `waveform/` 里 | `waveform/icon.png` |
+
+换上你自己的波形 `index.html` 时，**不要删掉**这些图标文件，只要把上面三行 `<link>` 拷进你网页的 `<head>`。
+
+Sun-Panel 卡片不会自动读取网页 favicon，需要在添加卡片时手动上传 `icon.png`，或把图片网址填进去。
 
 ## 已经有域名 / HTTPS 时
 
