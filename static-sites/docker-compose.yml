@@ -4,6 +4,10 @@ services:
     container_name: static-sites
     restart: unless-stopped
     ports:
+      # 浏览器访问左边这个端口。当前是 8088，不是 8080。
       - "8088:80"
     volumes:
-      - /opt/static-sites/html:/usr/share/nginx/html:ro
+      # 本仓库示例：网页放在 ./html
+      # 你现在的 VPS 目录请改成：./static-sites 或 /root/docker/nginx/static-sites
+      - ./html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro

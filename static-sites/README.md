@@ -22,22 +22,39 @@ services:
     ports:
       - "8088:80"
     volumes:
-      - /opt/static-sites/html:/usr/share/nginx/html:ro
+      - ./static-sites:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
 ```
 
-保存为 `docker-compose.yml` 后执行：
+把 `nginx.conf` 和 `docker-compose.yml` 放在同一层，网页放在旁边的 `static-sites/waveform/index.html`，然后：
 
 ```bash
 docker compose up -d
 ```
 
-浏览器打开：
+浏览器打开（注意是 **http** 和 **8088**）：
 
 ```text
-http://你的VPS公网IP:8088/
+http://你的VPS公网IP:8088/waveform/
 ```
 
 能打开就说明已经是 HTTP 服务了，可以加到 Sun-Panel。
+
+## 访问 403 / 打不开时
+
+官方 Nginx 默认**不允许列目录**。根目录没有 `index.html` 时，访问 `/` 就会在日志里出现：
+
+```text
+directory index of "/usr/share/nginx/html/" is forbidden
+HEAD / HTTP/1.0" 403
+```
+
+这不代表容器没起来。按下面核对：
+
+1. **端口是 8088，不是 8080。** `ports` 里 `"8088:80"` 的左边才是浏览器端口。
+2. **用 http，不要用 https。** 日志里的 `\x16\x03\x01... 400` 是 TLS 握手打到了明文 HTTP 端口。地址栏写成 `https://IP:8088`，或反代把后端协议设成 HTTPS，都会这样。
+3. **波形页的地址是子路径。** 目录是 `static-sites/waveform/index.html` 时，应访问 `http://IP:8088/waveform/`，不是 `http://IP:8088/`。
+4. 把本目录的 `nginx.conf` 挂进容器后，访问 `/` 会显示目录列表，不再 403。改完 Compose 需要 `docker compose up -d --force-recreate`。
 
 ## 推荐：一个端口托管全部小工具
 
@@ -61,15 +78,18 @@ html/waveform.html    →  http://IP:8088/waveform.html
 
 改文件立刻生效，不用重启容器（只读挂载的是目录，文件内容会同步）。新增、删除目录也不用重启。
 
-本目录里的 `docker-compose.yml` 就是上面这一份。拷到 VPS 后：
+本仓库示例网页在 `html/`。你现在的 VPS 若是下面这种结构：
 
-```bash
-mkdir -p /opt/static-sites/html/waveform
-# 把波形页拷进 /opt/static-sites/html/waveform/
-docker compose -f docker-compose.yml up -d
+```text
+/root/docker/nginx/
+  docker-compose.yml
+  nginx.conf
+  static-sites/
+    waveform/
+      index.html
 ```
 
-默认端口 `8088`。要改端口，只改 `"8088:80"` 的左边。网页目录不是 `./html` 的话，改 `volumes` 里冒号左边的路径。
+`volumes` 应写成 `./static-sites:/usr/share/nginx/html:ro`。默认端口 `8088`，要改只改 `"8088:80"` 的左边。
 
 ## 加到 Sun-Panel
 
