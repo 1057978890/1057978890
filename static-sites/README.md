@@ -6,15 +6,29 @@ Sun-Panel 添加卡片时只能填 `http://` 或 `https://` 地址。本机用�
 
 ## 最快用法（官方 Nginx）
 
-这就是最成熟、最简单的方案：**官方 `nginx:alpine` 镜像**。不用自己构建镜像，一行命令即可。
-
-假设静态文件放在 `/opt/static-sites/html`：
+这就是最成熟、最简单的方案：**官方 `nginx:alpine` 镜像**。把静态文件放进 `/opt/static-sites/html`，再用 Compose 启动：
 
 ```bash
-docker run -d --name static-sites --restart unless-stopped \
-  -p 8088:80 \
-  -v /opt/static-sites/html:/usr/share/nginx/html:ro \
-  nginx:alpine
+mkdir -p /opt/static-sites/html/waveform
+# 把你的波形页（index.html 和 css/js）拷进上面这个目录
+```
+
+```yaml
+services:
+  static-sites:
+    image: nginx:alpine
+    container_name: static-sites
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - /opt/static-sites/html:/usr/share/nginx/html:ro
+```
+
+保存为 `docker-compose.yml` 后执行：
+
+```bash
+docker compose up -d
 ```
 
 浏览器打开：
@@ -47,17 +61,15 @@ html/waveform.html    →  http://IP:8088/waveform.html
 
 改文件立刻生效，不用重启容器（只读挂载的是目录，文件内容会同步）。新增、删除目录也不用重启。
 
-### 用本目录一键启动
-
-把整个 `static-sites` 文件夹拷到 VPS，然后：
+本目录里的 `docker-compose.yml` 就是上面这一份。拷到 VPS 后：
 
 ```bash
-cd static-sites
-# 把你的波形网页文件覆盖到 html/waveform/
-docker compose up -d
+mkdir -p /opt/static-sites/html/waveform
+# 把波形页拷进 /opt/static-sites/html/waveform/
+docker compose -f docker-compose.yml up -d
 ```
 
-默认端口 `8088`。要改端口，编辑 `docker-compose.yml` 里的 `"8088:80"`，只改左边。
+默认端口 `8088`。要改端口，只改 `"8088:80"` 的左边。网页目录不是 `./html` 的话，改 `volumes` 里冒号左边的路径。
 
 ## 加到 Sun-Panel
 
